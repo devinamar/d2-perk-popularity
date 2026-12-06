@@ -12,6 +12,8 @@ import subprocess
 import sys
 import time
 
+import paths
+
 MAIN = pathlib.Path(__file__).with_name('main.py')
 
 # (every this many minutes, main.py's arguments)
@@ -54,6 +56,22 @@ def slot(now: datetime.datetime, weekday: int | None, at: datetime.time) -> date
     return due
 
 
+def started(now: datetime.datetime, exported: datetime.datetime) -> list:
+    # When each timed job last ran, as the scheduler starts: at its latest slot,
+    # so it next runs at its next one, not on starting; but the publish when
+    # perk_scores.json was last written (exported), so a publish missed while
+    # the service was down runs now.
+    return [exported if '--publish' in args else slot(now, weekday, at) for weekday, at, args in TIMED]
+
+
+def exported_at() -> datetime.datetime:
+    # When perk_scores.json was last written, or long ago when it never was.
+    try:
+        return datetime.datetime.fromtimestamp(paths.EXPORT_FILE.stat().st_mtime, datetime.UTC)
+    except FileNotFoundError:
+        return datetime.datetime.min.replace(tzinfo=datetime.UTC)
+
+
 def run(args: list) -> None:
     subprocess.run([sys.executable, '-u', str(MAIN), *args], check=False)
 
@@ -61,9 +79,7 @@ def run(args: list) -> None:
 def main():
     print("Scheduler started; times are UTC.", flush=True)
     next_at = [0.0] * len(JOBS)
-    # Each timed job next runs at its next slot, not on starting.
-    now = datetime.datetime.now(datetime.UTC)
-    done = [slot(now, weekday, at) for weekday, at, _ in TIMED]
+    done = started(datetime.datetime.now(datetime.UTC), exported_at())
     while True:
         now = datetime.datetime.now(datetime.UTC)
         for k, (weekday, at, args) in enumerate(TIMED):

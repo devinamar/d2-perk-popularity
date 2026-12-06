@@ -32,3 +32,15 @@ def test_a_timed_job_falls_due_at_its_latest_slot():
     assert service.slot(at(27, 23, 0), *purge) == at(27, 8, 0)
     # On a Monday the purge falls due before the publish, and runs first.
     assert [args[-1] for _, _, args in service.TIMED] == ['--purge', '--publish']
+
+
+def test_a_publish_missed_while_down_runs_on_starting():
+    # Started Monday 2026-10-26 at 15:20, after the 08:00 purge and 08:30 publish.
+    now = at(26, 15, 20)
+    purge, publish = (service.slot(now, w, t) for w, t, _ in service.TIMED)
+    # The purge waits for its next slot either way.
+    assert service.started(now, exported=at(19, 10, 24))[0] == purge
+    # Last exported the Monday before: the publish is due now.
+    assert service.started(now, exported=at(19, 10, 24))[1] < publish
+    # Exported this Monday: it waits for next week.
+    assert service.started(now, exported=at(26, 10, 24))[1] >= publish

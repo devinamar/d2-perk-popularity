@@ -48,6 +48,9 @@ longest goes first, so a long run makes the next one late rather than skipped:
 | day, from 08:00 UTC | purge, `--scan 0 --crawl 0 --purge`, after the run going then: roll the votes to the window and drop the copies, plugs and raw PGCRs nothing needs (minutes of work on the whole database) |
 | week, Mondays from 08:30 UTC | publish, `--scan 0 --crawl 0 --publish`, after the run going then and that day's purge |
 
+A publish missed while the service was down (`perk_scores.json` older than the last Monday 08:30)
+runs as soon as it starts again; the other timed runs wait for their next time.
+
 A run that hits a Bungie or network error stops collecting, keeps what it did, and exits 1; the next
 one starts as usual.
 
